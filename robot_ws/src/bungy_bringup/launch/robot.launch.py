@@ -17,6 +17,10 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
+# Qwiic chain (BNO055 0x28, INA219 0x40) on I2C6: SDA pin 15 / GPIO22, SCL pin 16 / GPIO23.
+# Pins 1-12 are covered by the Argon Mini Fan, so I2C1 (pins 3/5) is no longer used.
+I2C_BUS = 6
+
 
 def generate_launch_description():
     joystick = LaunchConfiguration("joystick")
@@ -114,6 +118,7 @@ def generate_launch_description():
         executable="battery_node",
         name="battery",
         output="screen",
+        parameters=[{"i2c_bus": I2C_BUS}],
     )
 
     # /cmd_vel (Twist) -> /bungy/diff_cont/cmd_vel (TwistStamped)
@@ -149,7 +154,7 @@ def generate_launch_description():
         output="screen",
         parameters=[{
             "connection_type": "i2c",
-            "i2c_bus": 1,
+            "i2c_bus": I2C_BUS,
             "i2c_addr": 40,
             "frame_id": "bungy/imu_link",
             "data_query_frequency": 10,

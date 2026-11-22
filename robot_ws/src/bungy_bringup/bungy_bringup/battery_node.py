@@ -35,7 +35,7 @@ def fraction(cell_voltage):
 class BatteryNode(Node):
     def __init__(self):
         super().__init__('battery')
-        self.declare_parameter('i2c_bus', 1)
+        self.declare_parameter('i2c_bus', 6)  # Qwiic on I2C6 (pins 15/16)
         self.declare_parameter('address', 0x40)
         self.declare_parameter('shunt_ohm', 0.1)
         self.declare_parameter('cells', 3)
