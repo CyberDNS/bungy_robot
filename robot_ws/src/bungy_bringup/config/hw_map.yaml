@@ -16,7 +16,7 @@ tof_mux_channel:
 # pitch: beam 30 deg from straight down (60 deg below horizontal); yaw: measured from straight
 # ahead, positive to the left (turntables set by eye, +-5 deg). Verified 2026-11-23: a 20 mm
 # object lowered the rear-left reading by 25 mm (30 deg predicts 23 mm).
-tof_pose:          # [x, y, z, yaw_deg, down_from_horizontal_deg]
+tof_pose:          # [x, y, z, yaw_deg, down_from_horizontal_deg]; the URDF (bungy_description) is what TF uses
   front-left:  [ 0.0813,  0.056, -0.0192,   37.0, 60.0]
   front-right: [ 0.0813, -0.056, -0.0192,  -37.0, 60.0]
   rear-left:   [-0.1453,  0.056, -0.0192,  143.0, 60.0]

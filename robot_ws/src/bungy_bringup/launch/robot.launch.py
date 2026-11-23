@@ -1,7 +1,10 @@
 """Full bringup of the Bungy robot (runs on the Raspberry Pi).
 
 Starts robot_state_publisher, ros2_control (Dynamixel drive), the cmd_vel relay,
-RPLIDAR, BNO055 IMU, the EKF and (optionally) the joystick teleop.
+RPLIDAR, BNO055 IMU, the EKF, the ToF floor sensors, the bumpers, the safety filter and
+(optionally) the joystick teleop.
+
+Command path: twist_mux -> /cmd_vel -> safety_filter -> /cmd_vel_safe -> relay -> diff_cont.
 
 Arguments:
   joystick:=true|false      include joystick teleop (default true)
@@ -121,14 +124,39 @@ def generate_launch_description():
         parameters=[{"i2c_bus": I2C_BUS}],
     )
 
-    # /cmd_vel (Twist) -> /bungy/diff_cont/cmd_vel (TwistStamped)
+    # ToF floor sensors (VL53L4CD behind the TCA9548A mux) -> /bungy/tof/<position> (Range)
+    tof = Node(
+        package="bungy_bringup",
+        executable="tof_node",
+        name="tof",
+        output="screen",
+        parameters=[{"i2c_bus": I2C_BUS}],
+    )
+
+    # bumper microswitches -> /bungy/bumper/<position> (Bool)
+    bumper = Node(
+        package="bungy_bringup",
+        executable="bumper_node",
+        name="bumper",
+        output="screen",
+    )
+
+    # /cmd_vel -> /cmd_vel_safe: no linear motion towards a bumper hit, drop-off or low obstacle
+    safety_filter = Node(
+        package="bungy_bringup",
+        executable="safety_filter",
+        name="safety_filter",
+        output="screen",
+    )
+
+    # /cmd_vel_safe (Twist) -> /bungy/diff_cont/cmd_vel (TwistStamped)
     twist_relay = Node(
         package="bungy_bringup",
         executable="twist_to_stamped_relay",
         name="twist_to_stamped_relay",
         output="screen",
         parameters=[
-            {"input_topic": "/cmd_vel"},
+            {"input_topic": "/cmd_vel_safe"},
             {"output_topic": "/bungy/diff_cont/cmd_vel"},
             {"frame_id": "bungy/base_link"},
         ],
@@ -189,6 +217,9 @@ def generate_launch_description():
         twist_mux,
         pause_button,
         battery,
+        tof,
+        bumper,
+        safety_filter,
         twist_relay,
         lidar_node,
         imu_node,

@@ -172,6 +172,34 @@
     <origin xyz="-0.008 0.008 0.034" rpy="0 0 0"/>
   </joint>
 
+  <!-- ToF floor sensors (VL53L4CD on turntables): origin = emitting face, x = beam direction.
+       From the CAD: x +0.0813 (front) / -0.1453 (rear), y +-0.056, z -0.0192 (0.0408 m above the
+       floor); beam 60 deg below horizontal (pitch), yaw set by eye on the turntables (+-5 deg).
+       Checked on the robot: a 20 mm object lowered the reading by 25 mm (30 deg from vertical
+       predicts 23 mm). Calibration in bungy_bringup/config/hw_map.yaml. -->
+  <xacro:macro name="tof_sensor" params="name x y yaw_deg">
+    <link name="tof_${name}_link">
+      <visual>
+        <origin xyz="-0.0025 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.005 0.018 0.012"/>
+        </geometry>
+        <material name="tof_blue">
+          <color rgba="0.1 0.3 0.9 1.0"/>
+        </material>
+      </visual>
+    </link>
+    <joint name="tof_${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="tof_${name}_link"/>
+      <origin xyz="${x} ${y} -0.0192" rpy="0 ${radians(60)} ${radians(yaw_deg)}"/>
+    </joint>
+  </xacro:macro>
+  <xacro:tof_sensor name="front_left" x="0.0813" y="0.056" yaw_deg="37"/>
+  <xacro:tof_sensor name="front_right" x="0.0813" y="-0.056" yaw_deg="-37"/>
+  <xacro:tof_sensor name="rear_left" x="-0.1453" y="0.056" yaw_deg="143"/>
+  <xacro:tof_sensor name="rear_right" x="-0.1453" y="-0.056" yaw_deg="-143"/>
+
   <!-- Caster: Roomba swivel wheel (diameter 0.025 m) 0.091 m behind the axle, modelled as a sphere
        touching the floor; fixed, so a simulator must give it zero friction -->
   <link name="caster_link">

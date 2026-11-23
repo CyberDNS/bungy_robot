@@ -32,6 +32,9 @@ setup(
             'joystick_gate = bungy_bringup.joystick_gate:main',
             'nav2_startup = bungy_bringup.nav2_startup:main',
             'battery_node = bungy_bringup.battery_node:main',
+            'tof_node = bungy_bringup.tof_node:main',
+            'bumper_node = bungy_bringup.bumper_node:main',
+            'safety_filter = bungy_bringup.safety_filter:main',
         ],
     },
 )
