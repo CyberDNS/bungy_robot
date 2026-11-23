@@ -1,0 +1,13 @@
+# Bumper switches and ToF sensors per position, detected with tools/hw_detect.py (2026-11-23).
+# Bumpers: Goobay 10184 microswitches, NC to GND, internal pull-up -> 0 = released, 1 = pressed / wire open.
+# ToF: Adafruit VL53L4CD (0x29) behind the TCA9548A mux (0x70) on I2C6.
+bumper_gpio:
+  front-left: 26    # pin 37
+  front-right: 16   # pin 36
+  rear-left: 5      # pin 29
+  rear-right: 6     # pin 31
+tof_mux_channel:
+  front-left: 7
+  front-right: 0
+  rear-left: 6
+  rear-right: 1
