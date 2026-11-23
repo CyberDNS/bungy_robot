@@ -6,6 +6,11 @@
 It sits after twist_mux, so it applies to every source including the joystick. A blocked side only
 removes the linear velocity towards that side: driving away and turning stay possible.
 
+Drop-offs additionally latch: from the first detection the robot may not turn, and the side stays
+blocked, until it has backed off cliff_backoff (odometry) from the last place the drop-off was
+seen. When a front sensor fires, the edge is only ~8 cm ahead of the axle and the wheels are 9.2 cm
+from the centre, so turning in place there would swing a wheel over the edge.
+
 Per position (front-left, front-right, rear-left, rear-right) the side is blocked when
   - its bumper is pressed (and for bumper_hold seconds after release; a broken wire reads pressed)
   - its ToF sees no floor: range > floor + cliff_margin or +inf (cliff_count readings in a row)
@@ -17,7 +22,9 @@ The state is published on /bungy/safety_state (std_msgs/String) on every change.
 import math
 
 import rclpy
+import rclpy.executors
 from geometry_msgs.msg import Twist
+from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from sensor_msgs.msg import Range
 from std_msgs.msg import Bool, String
@@ -50,9 +57,12 @@ class SafetyFilter(Node):
         self.declare_parameter('cliff_count', 2)
         self.declare_parameter('bumper_hold', 0.5)
         self.declare_parameter('sensor_timeout', 0.5)
+        self.declare_parameter('cliff_backoff', 0.08)     # m to back off after a drop-off before turning
+        self.declare_parameter('odom_topic', '/bungy/odometry/filtered')
         g = lambda n: self.get_parameter(n).value
         self.p = {n: g(n) for n in ('use_bumpers', 'use_tof', 'tof_obstacles', 'cliff_margin',
-                                    'obstacle_margin', 'cliff_count', 'bumper_hold', 'sensor_timeout')}
+                                    'obstacle_margin', 'cliff_count', 'bumper_hold', 'sensor_timeout',
+                                    'cliff_backoff')}
         cfg = hw_map.load(g('hw_map'))
         floor_mm, off_mm = cfg.get('tof_floor_mm', {}), cfg.get('tof_offset_mm', {})
 
@@ -66,6 +76,10 @@ class SafetyFilter(Node):
             self.create_subscription(Range, f'/bungy/tof/{name}',
                                      lambda m, p=pos: self.on_tof(p, m), 10)
 
+        self.pose = None      # (x, y) from odometry
+        self.odom_rx = -1e9
+        self.latch = {'front': None, 'rear': None}  # last (x, y) where a drop-off was seen
+        self.create_subscription(Odometry, g('odom_topic'), self.on_odom, 10)
         self.pub = self.create_publisher(Twist, g('output_topic'), 10)
         self.state_pub = self.create_publisher(String, '/bungy/safety_state', 10)
         self.create_subscription(Twist, g('input_topic'), self.on_cmd, 10)
@@ -124,17 +138,34 @@ class SafetyFilter(Node):
                 out.append(s.tof_kind)
         return out
 
-    def blocked(self):
+    def on_odom(self, msg):
+        self.odom_rx = self.now()
+        self.pose = (msg.pose.pose.position.x, msg.pose.pose.position.y)
+
+    def evaluate(self):
+        """Returns (front blocked, rear blocked, turning blocked, reasons per position)."""
         r = {pos: self.reasons(pos) for pos in self.sides}
-        front = any(r[p] for p in ('front-left', 'front-right'))
-        rear = any(r[p] for p in ('rear-left', 'rear-right'))
-        return front, rear, r
+        odom_ok = self.pose is not None and self.now() - self.odom_rx < self.p['sensor_timeout']
+        for side in ('front', 'rear'):
+            dropoff = any('drop-off' in r[f'{side}-{lr}'] for lr in ('left', 'right'))
+            if dropoff:
+                self.latch[side] = self.pose if odom_ok else (self.latch[side] or (math.nan, math.nan))
+            elif self.latch[side] is not None and odom_ok:
+                lx, ly = self.latch[side]
+                if math.isnan(lx):  # latched before odometry was available: start counting now
+                    self.latch[side] = self.pose
+                elif math.hypot(self.pose[0] - lx, self.pose[1] - ly) >= self.p['cliff_backoff']:
+                    self.latch[side] = None
+        front = any(r[p] for p in ('front-left', 'front-right')) or self.latch['front'] is not None
+        rear = any(r[p] for p in ('rear-left', 'rear-right')) or self.latch['rear'] is not None
+        no_turn = self.latch['front'] is not None or self.latch['rear'] is not None
+        return front, rear, no_turn, r
 
     def filter(self, cmd):
-        front, rear, _ = self.blocked()
+        front, rear, no_turn, _ = self.evaluate()
         out = Twist()
         out.linear.x = cmd.linear.x
-        out.angular.z = cmd.angular.z
+        out.angular.z = 0.0 if no_turn else cmd.angular.z
         if front and out.linear.x > 0.0:
             out.linear.x = 0.0
         if rear and out.linear.x < 0.0:
@@ -146,8 +177,12 @@ class SafetyFilter(Node):
         self.pub.publish(self.filter(msg))
 
     def update(self):
-        front, rear, r = self.blocked()
-        text = ', '.join(f'{p}: {"+".join(v)}' for p, v in r.items() if v) or 'clear'
+        _, _, no_turn, r = self.evaluate()
+        parts = [f'{p}: {"+".join(v)}' for p, v in r.items() if v]
+        parts += [f'{side} drop-off latched (back off {self.p["cliff_backoff"] * 100:.0f} cm, '
+                  'no turning)' for side, v in self.latch.items() if v is not None
+                  and not any('drop-off' in r[f'{side}-{lr}'] for lr in ('left', 'right'))]
+        text = ', '.join(parts) or 'clear'
         if text != self.last_state:
             self.last_state = text
             if text == 'clear':
@@ -165,7 +200,7 @@ def main(args=None):
     node = SafetyFilter()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
         pass
     node.destroy_node()
     rclpy.try_shutdown()

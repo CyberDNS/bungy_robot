@@ -12,6 +12,7 @@ import math
 import threading
 
 import rclpy
+import rclpy.executors
 from rclpy.node import Node
 from sensor_msgs.msg import Range
 
@@ -98,7 +99,7 @@ def main(args=None):
     node = TofNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
         pass
     node.destroy_node()
     rclpy.try_shutdown()

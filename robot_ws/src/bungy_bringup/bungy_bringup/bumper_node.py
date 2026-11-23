@@ -7,6 +7,7 @@ bump. Inputs are polled and debounced; each state is published on change and at 
 consumers can detect a dead node.
 """
 import rclpy
+import rclpy.executors
 from rclpy.node import Node
 from std_msgs.msg import Bool
 
@@ -72,7 +73,7 @@ def main(args=None):
     node = BumperNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
         pass
     node.destroy_node()
     rclpy.try_shutdown()
