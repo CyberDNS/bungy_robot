@@ -8,7 +8,9 @@ removes the linear velocity towards that side: driving away and turning stay pos
 
 Drop-offs additionally latch: from the first detection the robot may not turn, and the side stays
 blocked, until it has backed off cliff_backoff (odometry) from the last place the drop-off was
-seen. When a front sensor fires, the edge is only ~8 cm ahead of the axle and the wheels are 9.2 cm
+seen. Bumper hits latch the same way (turning stays allowed): the side stays blocked until the
+robot has backed off bumper_backoff, so it does not push into the same object again as soon as the
+switch springs back. When a front sensor fires, the edge is only ~8 cm ahead of the axle and the wheels are 9.2 cm
 from the centre, so turning in place there would swing a wheel over the edge.
 
 Per position (front-left, front-right, rear-left, rear-right) the side is blocked when
@@ -58,11 +60,12 @@ class SafetyFilter(Node):
         self.declare_parameter('bumper_hold', 0.5)
         self.declare_parameter('sensor_timeout', 0.5)
         self.declare_parameter('cliff_backoff', 0.08)     # m to back off after a drop-off before turning
+        self.declare_parameter('bumper_backoff', 0.05)    # m to back off after a bumper hit
         self.declare_parameter('odom_topic', '/bungy/odometry/filtered')
         g = lambda n: self.get_parameter(n).value
         self.p = {n: g(n) for n in ('use_bumpers', 'use_tof', 'tof_obstacles', 'cliff_margin',
                                     'obstacle_margin', 'cliff_count', 'bumper_hold', 'sensor_timeout',
-                                    'cliff_backoff')}
+                                    'cliff_backoff', 'bumper_backoff')}
         cfg = hw_map.load(g('hw_map'))
         floor_mm, off_mm = cfg.get('tof_floor_mm', {}), cfg.get('tof_offset_mm', {})
 
@@ -79,6 +82,7 @@ class SafetyFilter(Node):
         self.pose = None      # (x, y) from odometry
         self.odom_rx = -1e9
         self.latch = {'front': None, 'rear': None}  # last (x, y) where a drop-off was seen
+        self.bump_latch = {'front': None, 'rear': None}  # last (x, y) where a bumper was pressed
         self.create_subscription(Odometry, g('odom_topic'), self.on_odom, 10)
         self.pub = self.create_publisher(Twist, g('output_topic'), 10)
         self.state_pub = self.create_publisher(String, '/bungy/safety_state', 10)
@@ -147,19 +151,29 @@ class SafetyFilter(Node):
         r = {pos: self.reasons(pos) for pos in self.sides}
         odom_ok = self.pose is not None and self.now() - self.odom_rx < self.p['sensor_timeout']
         for side in ('front', 'rear'):
-            dropoff = any('drop-off' in r[f'{side}-{lr}'] for lr in ('left', 'right'))
-            if dropoff:
-                self.latch[side] = self.pose if odom_ok else (self.latch[side] or (math.nan, math.nan))
-            elif self.latch[side] is not None and odom_ok:
-                lx, ly = self.latch[side]
-                if math.isnan(lx):  # latched before odometry was available: start counting now
-                    self.latch[side] = self.pose
-                elif math.hypot(self.pose[0] - lx, self.pose[1] - ly) >= self.p['cliff_backoff']:
-                    self.latch[side] = None
-        front = any(r[p] for p in ('front-left', 'front-right')) or self.latch['front'] is not None
-        rear = any(r[p] for p in ('rear-left', 'rear-right')) or self.latch['rear'] is not None
+            sensors = [r[f'{side}-{lr}'] for lr in ('left', 'right')]
+            self.update_latch(self.latch, side, any('drop-off' in v for v in sensors),
+                              self.p['cliff_backoff'], odom_ok)
+            pressed = any(x in ('bumper', 'bumper (hold)') for v in sensors for x in v)  # not 'silent'
+            self.update_latch(self.bump_latch, side, pressed,
+                              self.p['bumper_backoff'], odom_ok)
+        front = (any(r[p] for p in ('front-left', 'front-right')) or self.latch['front'] is not None
+                 or self.bump_latch['front'] is not None)
+        rear = (any(r[p] for p in ('rear-left', 'rear-right')) or self.latch['rear'] is not None
+                or self.bump_latch['rear'] is not None)
         no_turn = self.latch['front'] is not None or self.latch['rear'] is not None
         return front, rear, no_turn, r
+
+    def update_latch(self, latch, side, active, backoff, odom_ok):
+        """Latch at the last place `active` was seen; release after backing off `backoff` from it."""
+        if active:
+            latch[side] = self.pose if odom_ok else (latch[side] or (math.nan, math.nan))
+        elif latch[side] is not None and odom_ok:
+            lx, ly = latch[side]
+            if math.isnan(lx):  # latched before odometry was available: start counting now
+                latch[side] = self.pose
+            elif math.hypot(self.pose[0] - lx, self.pose[1] - ly) >= backoff:
+                latch[side] = None
 
     def filter(self, cmd):
         front, rear, no_turn, _ = self.evaluate()
@@ -182,6 +196,10 @@ class SafetyFilter(Node):
         parts += [f'{side} drop-off latched (back off {self.p["cliff_backoff"] * 100:.0f} cm, '
                   'no turning)' for side, v in self.latch.items() if v is not None
                   and not any('drop-off' in r[f'{side}-{lr}'] for lr in ('left', 'right'))]
+        parts += [f'{side} bumper latched (back off {self.p["bumper_backoff"] * 100:.0f} cm)'
+                  for side, v in self.bump_latch.items() if v is not None
+                  and not any(x in ('bumper', 'bumper (hold)')
+                              for lr in ('left', 'right') for x in r[f'{side}-{lr}'])]
         text = ', '.join(parts) or 'clear'
         if text != self.last_state:
             self.last_state = text
