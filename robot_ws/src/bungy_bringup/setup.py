@@ -15,7 +15,7 @@ setup(
         # Install launch files
         (os.path.join('share', package_name, 'launch'), glob('launch/*.py')),
         # Install config files
-        (os.path.join('share', package_name, 'config'), glob('config/*.yaml')),
+        (os.path.join('share', package_name, 'config'), glob('config/*.yaml') + glob('config/*.xml')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -35,6 +35,7 @@ setup(
             'tof_node = bungy_bringup.tof_node:main',
             'bumper_node = bungy_bringup.bumper_node:main',
             'safety_filter = bungy_bringup.safety_filter:main',
+            'explorer = bungy_bringup.explorer:main',
         ],
     },
 )

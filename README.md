@@ -175,6 +175,56 @@ ros2 launch bungy_bringup mapping.launch.py
 The map shows up in rviz on the NUC (`bungy.rviz` has a Map display). Config: `robot_ws/src/bungy_bringup/config/slam_toolbox.yaml`
 (frames `bungy/map`, `bungy/odom`, `bungy/base_link`; update rates lowered for the Pi 4).
 
+## Exploration
+
+The robot maps the house by itself: slam_toolbox builds the map, a frontier explorer
+(`bungy_bringup/explorer.py`) keeps sending Nav2 to the edge of the known area, and when nothing is
+left it drives back to where it started.
+
+```bash
+# on the Pi (start the robot in an open spot, no saved map or initial pose needed)
+cd ~/repos/bungy_robot/robot_ws && source setup.bash
+ros2 launch bungy_bringup exploration.launch.py
+# on the NUC: map, costmaps, frontiers (light blue), current goal and drop-offs (magenta)
+~/repos/bungy_robot/tools/rviz_nav.sh
+# when the log says "exploration finished"
+~/repos/bungy_robot/tools/save_map.sh NAME
+```
+
+The Xbox controller stays the safety override:
+
+- **Stick**: you drive (twist_mux priority). The explorer cancels its goal and plans again 3 s after
+  you let go.
+- **B**: pause, the robot stops and only the stick works. **Menu**: resume exploring.
+- **/e_stop**: blocks everything, including the stick.
+
+The lidar cannot see stairs, nor objects that are low, thin or closer than 15 cm. The ToF sensors
+and the bumpers stop the wheels in the safety filter, which keeps that direction blocked until the
+robot has backed off (8 cm after a drop-off, 5 cm after a bump). The explorer then marks the spot on
+`/bungy/hazards` (a costmap layer, so Nav2 plans around it), drops the goal and backs off (15 cm after
+a drop-off, 10 cm after a bump). Stay close to stairs anyway, and keep B within reach.
+
+The explorer also treats these like a bump (mark, back off, try elsewhere):
+
+- **ToF obstacle** for more than 1 s: something over 17 mm high, e.g. a thick carpet edge or a door
+  sill. The safety filter blocks driving towards it, so without this the robot pushes until the goal
+  times out.
+- **Wheel slip**: the odometry drives 15 cm straight on, but the lidar range in that direction does
+  not change (the robot is hung up, e.g. on a carpet edge). Not judged while turning.
+
+Marks stay outside the robot's footprint (robot_radius 0.17 m): a mark inside it makes Nav2 refuse
+every motion.
+
+Exploration goals use `config/explore_bt.xml`: Nav2's recovery is clearing the costmaps and backing
+up, without the default 90° spin and 5 s wait. A goal that fails twice is given up for another one.
+Failures caused by the Pi lagging (stale TF, planner timeout) are retried without counting. When 3
+goals fail in a row while the robot stays within 30 cm, it is stuck (typically in front of a gap the
+global planner thinks is passable): it backs up 20 cm and avoids those directions for 3 minutes.
+
+Known limit: on the Pi, SLAM and Nav2 together overload the CPU (load 10-20). slam_toolbox then drops
+lidar scans and the map drifts or shifts after some minutes of exploring. Running SLAM and Nav2 on the
+NUC is the planned fix.
+
 ## Build System
 
 The enhanced build script provides flexible workspace management:

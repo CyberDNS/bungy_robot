@@ -3,7 +3,7 @@
     # EKF configuration for sensor fusion between wheel odometry and IMU
     
     # Basic configuration
-    frequency: 30.0
+    frequency: 20.0  # 30 Hz was missed constantly on the loaded Pi
     sensor_timeout: 0.1
     two_d_mode: true
     transform_time_offset: 0.0
