@@ -8,7 +8,9 @@
     diff_cont:
       type: diff_drive_controller/DiffDriveController
 
-/bungy/diff_cont:
+# Wildcard key: ros2_control 6 (Lyrical) ignores the fully qualified /bungy/diff_cont key when the
+# spawner loads this file with --param-file (the controller then starts with wheel_separation 0)
+/**/diff_cont:
   ros__parameters:
     publish_rate: 30.0
     tf_frame_prefix_enable: false  # frames below are already fully qualified
@@ -27,7 +29,7 @@
     # the same at both speeds -> 0.19 / 1.025 = 0.185.
     wheel_separation: 0.185
     wheel_radius: 0.06
-    use_stamped_vel: true
+    # cmd_vel is always TwistStamped (use_stamped_vel was removed in ros2_controllers 5); twist_to_stamped_relay stamps it
 
     left_wheel_radius_multiplier: 1.0
     right_wheel_radius_multiplier: 1.0

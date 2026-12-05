@@ -85,14 +85,18 @@ def generate_launch_description():
     joint_state_broadcaster_spawner = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["joint_state_broadcaster", "--controller-manager", "/bungy/controller_manager"],
+        # ros2_control 6 (Lyrical) no longer hands the controller_manager's parameters to the
+        # controllers: each spawner loads the controller's section of the file itself
+        arguments=["joint_state_broadcaster", "--controller-manager", "/bungy/controller_manager",
+                   "--param-file", controllers_yaml],
         output="screen",
     )
 
     diff_drive_controller_spawner = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["diff_cont", "--controller-manager", "/bungy/controller_manager"],
+        arguments=["diff_cont", "--controller-manager", "/bungy/controller_manager",
+                   "--param-file", controllers_yaml],
         output="screen",
     )
 
@@ -169,6 +173,7 @@ def generate_launch_description():
         output="screen",
         parameters=[{
             "serial_port": lidar_port,
+            "serial_baudrate": 115200,  # RPLIDAR A1; the rplidar_ros source default (1000000) is for S/A3 models
             "frame_id": "bungy/laser_link",
             "angle_compensate": True,
             "scan_frequency": 7.0,

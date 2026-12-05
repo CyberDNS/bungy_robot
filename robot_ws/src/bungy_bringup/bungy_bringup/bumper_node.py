@@ -25,28 +25,35 @@ class BumperNode(Node):
         g = lambda n: self.get_parameter(n).value
         cfg = hw_map.load(g('hw_map'))
 
-        import gpiod  # python3-libgpiod 1.6
-        self.chip = gpiod.Chip(g('gpio_chip'))
+        import gpiod  # python3-libgpiod 2.x (Ubuntu 26.04)
+        from gpiod.line import Bias, Direction
+        chip = g('gpio_chip')
+        if not chip.startswith('/'):
+            chip = f'/dev/{chip}'  # libgpiod 2 wants a device path
         self.positions = list(hw_map.POSITIONS)
-        gpios = [cfg['bumper_gpio'][p] for p in self.positions]
-        self.lines = self.chip.get_lines(gpios)
-        self.lines.request(consumer='bungy_bumper', type=gpiod.LINE_REQ_DIR_IN,
-                           flags=gpiod.LINE_REQ_FLAG_BIAS_PULL_UP)
+        self.gpios = [cfg['bumper_gpio'][p] for p in self.positions]
+        self.lines = gpiod.request_lines(
+            chip, consumer='bungy_bumper',
+            config={tuple(self.gpios): gpiod.LineSettings(direction=Direction.INPUT,
+                                                          bias=Bias.PULL_UP)})
         self.pubs = [self.create_publisher(Bool, f'/bungy/bumper/{hw_map.topic_name(p)}', 10)
                      for p in self.positions]
 
         self.debounce_ticks = max(1, round(g('debounce') * g('poll_rate')))
-        self.state = [bool(v) for v in self.lines.get_values()]
+        self.state = self.read()
         self.count = [0] * len(self.positions)
-        for p, gp, s in zip(self.positions, gpios, self.state):
+        for p, gp, s in zip(self.positions, self.gpios, self.state):
             self.get_logger().info(f'{p}: GPIO{gp}, {"PRESSED" if s else "released"}')
 
         self.create_timer(1.0 / g('poll_rate'), self.poll)
         self.create_timer(1.0 / g('publish_rate'), self.publish_all)
 
+    def read(self):
+        from gpiod.line import Value
+        return [v == Value.ACTIVE for v in self.lines.get_values(self.gpios)]
+
     def poll(self):
-        for i, raw in enumerate(self.lines.get_values()):
-            raw = bool(raw)
+        for i, raw in enumerate(self.read()):
             if raw == self.state[i]:
                 self.count[i] = 0
                 continue
@@ -54,7 +61,7 @@ class BumperNode(Node):
             if self.count[i] >= self.debounce_ticks:
                 self.state[i], self.count[i] = raw, 0
                 if raw:
-                    self.get_logger().warn(f'{self.positions[i]} PRESSED')
+                    self.get_logger().warning(f'{self.positions[i]} PRESSED')
                 else:
                     self.get_logger().info(f'{self.positions[i]} released')
                 self.pubs[i].publish(Bool(data=raw))

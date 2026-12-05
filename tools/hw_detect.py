@@ -85,16 +85,18 @@ def find_tofs():
 
 # --- bumpers ---------------------------------------------------------------------------------
 def open_bumpers():
-    import gpiod  # libgpiod 1.6 (python3-libgpiod)
-    chip = gpiod.Chip('gpiochip0')
-    lines = chip.get_lines(BUMPER_GPIOS)
-    lines.request(consumer='hw_detect', type=gpiod.LINE_REQ_DIR_IN,
-                  flags=gpiod.LINE_REQ_FLAG_BIAS_PULL_UP)
-    return lines
+    import gpiod  # libgpiod 2.x (python3-libgpiod on Ubuntu 26.04)
+    from gpiod.line import Bias, Direction
+    return gpiod.request_lines(
+        '/dev/gpiochip0', consumer='hw_detect',
+        config={tuple(BUMPER_GPIOS): gpiod.LineSettings(direction=Direction.INPUT,
+                                                        bias=Bias.PULL_UP)})
 
 
 def read_bumpers(lines):
-    return dict(zip(BUMPER_GPIOS, lines.get_values()))  # 0 = released (NC closed), 1 = pressed
+    from gpiod.line import Value
+    vals = [int(v == Value.ACTIVE) for v in lines.get_values(BUMPER_GPIOS)]
+    return dict(zip(BUMPER_GPIOS, vals))  # 0 = released (NC closed), 1 = pressed
 
 
 def check_bumpers(lines):
