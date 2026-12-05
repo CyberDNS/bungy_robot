@@ -1,0 +1,5 @@
+# Copied to /etc/default/bungy (see systemd/README.md). Read by the bungy-* units.
+# Checkout whose core_ws and robot_ws are built (./build.sh core && ./build.sh robot)
+BUNGY_REPO=/home/david/repos/bungy_robot
+# Same DDS domain as the robot
+ROS_DOMAIN_ID=42

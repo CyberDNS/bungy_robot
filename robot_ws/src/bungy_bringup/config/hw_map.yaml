@@ -1,0 +1,27 @@
+# Bumper switches and ToF sensors per position, detected with tools/hw_detect.py (2026-11-23).
+# Bumpers: Goobay 10184 microswitches, NC to GND, internal pull-up -> 0 = released, 1 = pressed / wire open.
+# ToF: Adafruit VL53L4CD (0x29) behind the TCA9548A mux (0x70) on I2C6.
+bumper_gpio:
+  front-left: 26    # pin 37
+  front-right: 16   # pin 36
+  rear-left: 5      # pin 29
+  rear-right: 6     # pin 31
+tof_mux_channel:
+  front-left: 7
+  front-right: 0
+  rear-left: 6
+  rear-right: 1
+
+# ToF geometry in base_link (wheel axle centre, 0.06 m above the floor), emitting face, from the CAD.
+# pitch: beam 30 deg from straight down (60 deg below horizontal); yaw: measured from straight
+# ahead, positive to the left (turntables set by eye, +-5 deg). Verified 2026-11-23: a 20 mm
+# object lowered the rear-left reading by 25 mm (30 deg predicts 23 mm).
+tof_pose:          # [x, y, z, yaw_deg, down_from_horizontal_deg]; the URDF (bungy_description) is what TF uses
+  front-left:  [ 0.0813,  0.056, -0.0192,   37.0, 60.0]
+  front-right: [ 0.0813, -0.056, -0.0192,  -37.0, 60.0]
+  rear-left:   [-0.1453,  0.056, -0.0192,  143.0, 60.0]
+  rear-right:  [-0.1453, -0.056, -0.0192, -143.0, 60.0]
+# Reading on flat floor (protective film removed) and the resulting range offset
+# (reading - 47.1 mm geometric). Subtract the offset from raw readings.
+tof_floor_mm:      {front-left: 56, front-right: 54, rear-left: 53, rear-right: 55}
+tof_offset_mm:     {front-left: 8.9, front-right: 6.9, rear-left: 5.9, rear-right: 7.9}

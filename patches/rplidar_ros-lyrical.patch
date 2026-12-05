@@ -1,0 +1,33 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index af7c560..15931b7 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -58,25 +58,13 @@ include_directories(
+ 
+ add_executable(rplidar_node	src/rplidar_node.cpp ${RPLIDAR_SDK_SRC})
+ # target_link_libraries(rplidar_node ${ament_cmake_LIBRARIES})
+-ament_target_dependencies(rplidar_node
+-  rclcpp
+-  std_srvs
+-  sensor_msgs
+-)
++target_link_libraries(rplidar_node rclcpp::rclcpp ${std_srvs_TARGETS} ${sensor_msgs_TARGETS})  # Lyrical: ament_target_dependencies removed
+ 
+ add_executable(rplidar_composition src/rplidar_node.cpp ${RPLIDAR_SDK_SRC})
+-ament_target_dependencies(rplidar_composition
+-  rclcpp
+-  std_srvs
+-  sensor_msgs
+-)
++target_link_libraries(rplidar_composition rclcpp::rclcpp ${std_srvs_TARGETS} ${sensor_msgs_TARGETS})  # Lyrical: ament_target_dependencies removed
+ 
+ add_executable(rplidar_client src/rplidar_client.cpp)
+-ament_target_dependencies(rplidar_client
+-  rclcpp
+-  std_srvs
+-  sensor_msgs
+-)
++target_link_libraries(rplidar_client rclcpp::rclcpp ${std_srvs_TARGETS} ${sensor_msgs_TARGETS})  # Lyrical: ament_target_dependencies removed
+ ################################################################################
+ # Install
+ ################################################################################
