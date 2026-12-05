@@ -1,0 +1,12 @@
+# Pi only: hardware drivers built from source (no Lyrical binary packages).
+# Imported by tools/setup_ros_deps.sh into $DYNAMIXEL_WS/src (default ~/ros_deps_ws).
+repositories:
+  ros2_control_dynamixel_ax12a:
+    type: git
+    url: https://github.com/CyberDNS/ros2_control_dynamixel_ax12a.git
+    version: lyrical
+  rplidar_ros:
+    type: git
+    url: https://github.com/Slamtec/rplidar_ros.git
+    # ros2 branch, pinned: patches/rplidar_ros-lyrical.patch is made against this commit
+    version: 24cc9b6

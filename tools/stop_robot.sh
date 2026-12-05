@@ -13,17 +13,21 @@ timeout 3 ros2 topic pub -r 5 --qos-durability transient_local --qos-reliability
     /e_stop std_msgs/msg/Bool "{data: true}" >/dev/null 2>&1
 [ "$1" = "--estop" ] && exit 0
 
-pids=$(pgrep -f '^/usr/bin/python3 /opt/ros/jazzy/bin/ros2 launch bungy_')
+# Everything the launch starts: ROS binaries, our workspace and the source-built drivers
+# (rplidar_ros, dynamixel_hw) in DYNAMIXEL_WS, set by robot_ws/setup.bash
+procs="/opt/ros/lyrical/lib/|robot_ws/install/|${DYNAMIXEL_WS:-ros_deps_ws}/install/"
+
+pids=$(pgrep -f '^/usr/bin/python3 /opt/ros/lyrical/bin/ros2 launch bungy_')
 if [ -z "$pids" ]; then echo "no robot launch running"; exit 0; fi
 echo "stopping launch ($pids)"
 kill -INT $pids
 for _ in $(seq 30); do
-    pgrep -f '/opt/ros/jazzy/|robot_ws/install/' >/dev/null || { echo "stopped"; exit 0; }
+    pgrep -f "$procs" >/dev/null || { echo "stopped"; exit 0; }
     sleep 1
 done
 echo "still running after 30 s: SIGTERM"
-pkill -TERM -f '/opt/ros/jazzy/lib/|robot_ws/install/'
+pkill -TERM -f "$procs"
 sleep 5
-pkill -KILL -f '/opt/ros/jazzy/lib/|robot_ws/install/'
+pkill -KILL -f "$procs"
 kill -KILL $pids 2>/dev/null   # the launch process itself
-pgrep -af '/opt/ros/jazzy/|robot_ws/install/' || echo "stopped"
+pgrep -af "$procs" || echo "stopped"
