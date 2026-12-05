@@ -23,7 +23,6 @@ setup(
     maintainer_email='david.ney@live.com',
     description='Bringup for the Bungy robot (ros2_control, sensors, EKF, teleop)',
     license='MIT',
-    tests_require=['pytest'],
     entry_points={
         'console_scripts': [
             'twist_to_stamped_relay = bungy_bringup.twist_to_stamped_relay:main',

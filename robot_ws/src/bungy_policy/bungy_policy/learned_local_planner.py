@@ -142,7 +142,7 @@ class LearnedLocalPlanner(Node):
             tf = self.tf_buffer.lookup_transform(self.base_frame, pose.header.frame_id, rclpy.time.Time(),
                                                  timeout=Duration(seconds=0.05))
         except TransformException as e:
-            self.get_logger().warn(f'no transform to {self.base_frame}: {e}', throttle_duration_sec=2.0)
+            self.get_logger().warning(f'no transform to {self.base_frame}: {e}', throttle_duration_sec=2.0)
             return None
         t, q, pos = tf.transform.translation, tf.transform.rotation, self.goal.pose.position
         # rotate the goal position by q and add the translation (planar: yaw only)
@@ -160,7 +160,7 @@ class LearnedLocalPlanner(Node):
         if self.goal is None:
             return self.stop()
         if self.scan is None or self.odom is None or now - self.scan_rx > self.max_age or now - self.odom_rx > self.max_age:
-            self.get_logger().warn('stale scan/odometry: stopping', throttle_duration_sec=2.0)
+            self.get_logger().warning('stale scan/odometry: stopping', throttle_duration_sec=2.0)
             return self.stop()
         goal = self.goal_in_base()
         if goal is None:
@@ -174,7 +174,7 @@ class LearnedLocalPlanner(Node):
         if dist < self.best_dist - self.stall_progress:
             self.best_dist, self.best_time = dist, now
         elif now - self.best_time > self.stall_timeout:
-            self.get_logger().warn(f'no progress for {self.stall_timeout:.0f} s at {dist:.2f} m from the goal: giving up')
+            self.get_logger().warning(f'no progress for {self.stall_timeout:.0f} s at {dist:.2f} m from the goal: giving up')
             self.goal = None
             return self.stop()
 

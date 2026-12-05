@@ -15,10 +15,10 @@ unset SNAP_USER_DATA
 unset SNAP_USER_COMMON
 
 # Set clean library path
-export LD_LIBRARY_PATH="/opt/ros/jazzy/lib:/usr/lib/x86_64-linux-gnu:/lib/x86_64-linux-gnu"
+export LD_LIBRARY_PATH="/opt/ros/lyrical/lib:/usr/lib/x86_64-linux-gnu:/lib/x86_64-linux-gnu"
 
 # Source ROS environment
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/lyrical/setup.bash
 
 # Navigate to monitoring workspace
 cd "$(dirname "$0")/monitoring_ws"

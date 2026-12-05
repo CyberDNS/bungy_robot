@@ -71,7 +71,7 @@ class TofNode(Node):
                 except Exception as e:  # noqa: BLE001
                     errors[pos] = errors.get(pos, 0) + 1
                     if errors[pos] in (1, 100) or errors[pos] % 1000 == 0:
-                        self.get_logger().warn(f'{pos}: read failed ({errors[pos]}x): {e}')
+                        self.get_logger().warning(f'{pos}: read failed ({errors[pos]}x): {e}')
                     continue
                 errors[pos] = 0
                 if status in VALID:

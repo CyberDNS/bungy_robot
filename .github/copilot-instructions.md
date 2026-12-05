@@ -1,7 +1,7 @@
 # Copilot Instructions for Bungy Robot
 
 ## Project Overview
-Bungy Robot is a ROS 2 Jazzy differential drive robot running on Raspberry Pi 4 with Dynamixel AX-12A servos. The project follows a multi-workspace architecture designed for distributed deployment across robot and NUC hardware.
+Bungy Robot is a ROS 2 Lyrical differential drive robot running on Raspberry Pi 4 with Dynamixel AX-12A servos. The project follows a multi-workspace architecture designed for distributed deployment across robot and NUC hardware.
 
 ## Hardware Components
 - **Raspberry Pi 4**: Main robot computer

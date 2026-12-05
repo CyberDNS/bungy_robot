@@ -9,13 +9,16 @@ Files copied from `bungy_robot_rl` (keep in sync, compare hashes when the model 
 
 ## onnxruntime on the Pi
 
-The Pi has no pip and no `python3-venv`, so onnxruntime is unpacked into `~/ortlib` (the node adds it
-to `sys.path`, parameter `ort_path`). From the NUC:
+On Ubuntu 26.04 (Lyrical) onnxruntime is an apt package: `sudo apt install python3-onnxruntime`.
+The node imports it from there first.
 
-    pip download --no-deps --only-binary=:all: --platform manylinux_2_28_aarch64 --python-version 3.12 onnxruntime
+Fallback without the apt package: the Pi has no pip and no `python3-venv`, so onnxruntime can be
+unpacked into `~/ortlib` (the node adds it to `sys.path`, parameter `ort_path`). From the NUC:
+
+    pip download --no-deps --only-binary=:all: --platform manylinux_2_28_aarch64 --python-version 3.14 onnxruntime
     unzip onnxruntime-*.whl -d ortlib && rsync -a ortlib/ bungy:ortlib/
 
-Measured on the Pi 4: onnxruntime 1.31.1, 0.075 ms per inference (budget 100 ms).
+Measured on the Pi 4 (Jazzy, wheel): onnxruntime 1.31.1, 0.075 ms per inference (budget 100 ms).
 
 ## Run
 

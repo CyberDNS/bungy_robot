@@ -1,22 +1,23 @@
-name: Build (ROS 2 Jazzy)
+name: Build (ROS 2 Lyrical)
 
 on:
   push:
-    branches: [main, jazzy]
+    branches: [main, jazzy, lyrical]
   pull_request:
 
 jobs:
   build:
     runs-on: ubuntu-24.04
-    container: ros:jazzy-ros-base
+    container: ros:lyrical-ros-base
     steps:
       - uses: actions/checkout@v4
 
       - name: Install dependencies
         run: |
           apt-get update
-          rosdep update --rosdistro jazzy
-          rosdep install -y --rosdistro jazzy --ignore-src \
+          rosdep update --rosdistro lyrical
+          # rplidar_ros has no Lyrical binary yet (built from source on the Pi); it is an exec-only dependency
+          rosdep install -y --rosdistro lyrical --ignore-src --skip-keys rplidar_ros \
             --from-paths core_ws/src robot_ws/src monitoring_ws/src
 
       - name: Build all workspaces
@@ -24,7 +25,7 @@ jobs:
 
       - name: Check robot description expands with ros2_control
         run: |
-          . /opt/ros/jazzy/setup.sh
+          . /opt/ros/lyrical/setup.sh
           . core_ws/install/setup.sh
           xacro core_ws/src/bungy_description/urdf/bungy_robot.urdf.xacro \
             use_ros2_control:=true > /dev/null

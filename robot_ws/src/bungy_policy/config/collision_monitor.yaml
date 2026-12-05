@@ -4,6 +4,8 @@
 # STL (x -0.128 ... +0.064 from the axle, y +-0.097) plus a 2 cm margin; x points to the wheel side.
 collision_monitor:
   ros__parameters:
+    # plain Twist like the rest of the command chain (twist_mux, safety_filter, bungy_policy); Nav2 defaults to TwistStamped since Kilted
+    enable_stamped_cmd_vel: false
     base_frame_id: bungy/base_link
     odom_frame_id: bungy/odom
     cmd_vel_in_topic: cmd_vel_smoothed

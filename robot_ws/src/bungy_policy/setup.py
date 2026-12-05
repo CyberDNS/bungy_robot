@@ -22,7 +22,6 @@ setup(
     maintainer_email='david.ney@live.com',
     description='Learned local planner (ONNX policy from bungy_robot_rl)',
     license='MIT',
-    tests_require=['pytest'],
     entry_points={
         'console_scripts': [
             'learned_local_planner = bungy_policy.learned_local_planner:main',

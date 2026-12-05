@@ -36,7 +36,7 @@ class Pause(Node):
         msg = Bool()
         msg.data = paused
         self.pub.publish(msg)
-        self.get_logger().warn(f"autonomous driving {'PAUSED' if paused else 'resumed'} ({why})")
+        self.get_logger().warning(f"autonomous driving {'PAUSED' if paused else 'resumed'} ({why})")
 
     def pressed(self, buttons, i):
         was = self.prev[i] if i < len(self.prev) else 0

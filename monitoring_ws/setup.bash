@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# Source ROS2 Jazzy environment
-source /opt/ros/jazzy/setup.bash
+# Source ROS 2 Lyrical environment
+source /opt/ros/lyrical/setup.bash
 
 # Source core workspace for shared robot description
 source ../core_ws/install/setup.bash

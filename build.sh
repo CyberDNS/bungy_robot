@@ -73,11 +73,11 @@ echo ""
 cd "$(dirname "$0")"
 
 # Source ROS2 environment
-if [ -f "/opt/ros/jazzy/setup.bash" ]; then
-    source /opt/ros/jazzy/setup.bash
-    print_status "Sourced ROS 2 Jazzy environment"
+if [ -f "/opt/ros/lyrical/setup.bash" ]; then
+    source /opt/ros/lyrical/setup.bash
+    print_status "Sourced ROS 2 Lyrical environment"
 else
-    print_error "ROS 2 Jazzy not found! Please install ROS 2 Jazzy first."
+    print_error "ROS 2 Lyrical not found! Please install ROS 2 Lyrical first."
     exit 1
 fi
 

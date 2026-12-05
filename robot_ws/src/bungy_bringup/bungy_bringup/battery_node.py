@@ -62,12 +62,12 @@ class BatteryNode(Node):
             bus_raw = self.word(0x02)
         except OSError as e:
             self.errors += 1
-            self.get_logger().warn(f'INA219 read failed ({e}), {self.errors} so far', throttle_duration_sec=30.0)
+            self.get_logger().warning(f'INA219 read failed ({e}), {self.errors} so far', throttle_duration_sec=30.0)
             return
         if shunt_raw >= 0x8000:
             shunt_raw -= 0x10000
         if abs(shunt_raw) >= 32000:   # +-320 mV full scale = 3.2 A with the 0.1 ohm shunt
-            self.get_logger().warn('INA219 shunt saturated (>3.2 A): the current reading is clipped',
+            self.get_logger().warning('INA219 shunt saturated (>3.2 A): the current reading is clipped',
                                    throttle_duration_sec=10.0)
         voltage = (bus_raw >> 3) * 0.004
         current = shunt_raw * 10e-6 / self.shunt       # A, positive = the load draws current
@@ -90,7 +90,7 @@ class BatteryNode(Node):
         if voltage < self.critical:
             self.get_logger().error(f'battery CRITICAL: {voltage:.2f} V', throttle_duration_sec=10.0)
         elif voltage < self.warn:
-            self.get_logger().warn(f'battery low: {voltage:.2f} V', throttle_duration_sec=30.0)
+            self.get_logger().warning(f'battery low: {voltage:.2f} V', throttle_duration_sec=30.0)
 
 
 def main():

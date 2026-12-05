@@ -34,11 +34,18 @@ The project runs on two machines that share one ROS 2 network (`ROS_DOMAIN_ID=42
 | Machine | Role | Workspaces | Build |
 |---|---|---|---|
 | **Raspberry Pi 4** (robot) | Runs the real hardware: Dynamixel drive, RPLIDAR, BNO055 IMU, joystick, EKF | `core_ws`, `robot_ws` | `./build.sh pi` |
-| **NUC** (Ubuntu Linux, ROS 2 Jazzy) | Development machine: RViz monitoring, remote teleop, future Gazebo simulation | `core_ws`, `monitoring_ws`, (`sim_ws`) | `./build.sh dev` |
+| **NUC** (Ubuntu 26.04, ROS 2 Lyrical) | Development machine: RViz monitoring, remote teleop, future Gazebo simulation | `core_ws`, `monitoring_ws`, (`sim_ws`) | `./build.sh dev` |
 
 `core_ws` (`bungy_description`) is the shared robot model and is built on both.
 Hardware-only dependencies (`rplidar_ros`, `bno055`, the Dynamixel ros2_control driver)
 are needed on the Pi only; RViz, rqt and teleop tools are needed on the NUC only.
+
+All machines run **ROS 2 Lyrical Luth** on Ubuntu 26.04 (DDS between different ROS distributions is not
+supported, so the Pi and the NUC must be on the same one). Lyrical has no binary package for `rplidar_ros`
+yet, and the Dynamixel driver ([ros2_control_dynamixel_ax12a](https://github.com/CyberDNS/ros2_control_dynamixel_ax12a))
+is always built from source, both in the workspace that `DYNAMIXEL_WS` points to (default `~/ros_deps_ws`).
+On the Pi, `tools/setup_ros_deps.sh` imports them from `ros_deps.repos` (rplidar_ros pinned to a commit),
+applies `patches/rplidar_ros-lyrical.patch` (CMake fix for Lyrical; upstream is unmaintained) and builds them.
 
 Machine-specific settings (`ROBOT_IP`, `DYNAMIXEL_WS`) are not stored in the repo.
 On each machine run `cp bungy.env.example bungy.env.local` and edit it; the file is
@@ -90,6 +97,13 @@ ros2 launch bungy_bringup robot.launch.py
 ros2 launch bungy_bringup robot.launch.py joystick:=false
 
 # Other serial devices: dynamixel_port:=/dev/ttyUSB0 lidar_port:=/dev/ttyUSB1
+```
+
+Or in the background with a log in `~/robot_logs/` (survives logout, `latest.log` is the newest):
+
+```bash
+tools/start_robot.sh            # same launch args as above, e.g. joystick:=false
+tools/stop_robot.sh             # e-stop, then shut the launch down
 ```
 
 ### 3. Monitoring from the NUC (Ubuntu dev machine)

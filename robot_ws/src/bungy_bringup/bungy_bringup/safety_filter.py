@@ -206,7 +206,7 @@ class SafetyFilter(Node):
             if text == 'clear':
                 self.get_logger().info('safety: clear')
             else:
-                self.get_logger().warn(f'safety: {text}')
+                self.get_logger().warning(f'safety: {text}')
             self.state_pub.publish(String(data=text))
             # re-send the last command with the new limits instead of waiting for the next one
             if self.last_cmd and self.now() - self.last_cmd[1] < 0.15:
