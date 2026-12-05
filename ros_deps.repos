@@ -4,7 +4,7 @@ repositories:
   ros2_control_dynamixel_ax12a:
     type: git
     url: https://github.com/CyberDNS/ros2_control_dynamixel_ax12a.git
-    version: lyrical
+    version: main
   rplidar_ros:
     type: git
     url: https://github.com/Slamtec/rplidar_ros.git
