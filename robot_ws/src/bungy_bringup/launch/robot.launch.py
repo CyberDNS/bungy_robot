@@ -2,12 +2,15 @@
 
 Starts robot_state_publisher, ros2_control (Dynamixel drive), the cmd_vel relay,
 RPLIDAR, BNO055 IMU, the EKF, the ToF floor sensors, the bumpers, the safety filter and
-(optionally) the joystick teleop.
+(optionally) the joystick teleop and the AI camera.
 
 Command path: twist_mux -> /cmd_vel -> safety_filter -> /cmd_vel_safe -> relay -> diff_cont.
 
 Arguments:
   joystick:=true|false      include joystick teleop (default true)
+  camera:=true|false        Raspberry Pi AI Camera: JPEG image + on-sensor detections (default true)
+  camera_model:=<rpk>       IMX500 network ('' = image only, default SSD MobileNetV2 object detection)
+  camera_rotation:=<deg>    0/90/180/270 clockwise, for the camera mounting (default 0)
   dynamixel_port:=<device>  serial device of the Dynamixel USB adapter
   lidar_port:=<device>      serial device of the RPLIDAR
 """
@@ -29,6 +32,7 @@ def generate_launch_description():
     joystick = LaunchConfiguration("joystick")
     dynamixel_port = LaunchConfiguration("dynamixel_port")
     lidar_port = LaunchConfiguration("lidar_port")
+    camera = LaunchConfiguration("camera")
 
     arguments = [
         DeclareLaunchArgument(
@@ -39,6 +43,19 @@ def generate_launch_description():
             "dynamixel_port",
             default_value="/dev/serial/by-id/usb-FTDI_USB__-__Serial_Converter_FT78LS5T-if00-port0",
             description="Serial device of the Dynamixel USB adapter",
+        ),
+        DeclareLaunchArgument(
+            "camera", default_value="true",
+            description="Start the AI camera node (image + on-sensor object detection)",
+        ),
+        DeclareLaunchArgument(
+            "camera_model",
+            default_value="/usr/share/imx500-models/imx500_network_ssd_mobilenetv2_fpnlite_320x320_pp.rpk",
+            description="IMX500 network (.rpk); empty = image only",
+        ),
+        DeclareLaunchArgument(
+            "camera_rotation", default_value="0",
+            description="Camera image rotation in degrees clockwise (0/90/180/270)",
         ),
         DeclareLaunchArgument(
             "lidar_port",
@@ -207,6 +224,20 @@ def generate_launch_description():
         remappings=[("odometry/filtered", "/bungy/odometry/filtered")],
     )
 
+    # Raspberry Pi AI Camera: one node owns the camera, the network runs on the IMX500 sensor
+    camera_node = Node(
+        package="bungy_bringup",
+        executable="camera_node",
+        name="camera",
+        namespace="bungy",
+        output="screen",
+        parameters=[{
+            "model": LaunchConfiguration("camera_model"),
+            "rotation": ParameterValue(LaunchConfiguration("camera_rotation"), value_type=int),
+        }],
+        condition=IfCondition(camera),
+    )
+
     joystick_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([
             PathJoinSubstitution([FindPackageShare("bungy_bringup"), "launch", "joystick.launch.py"])
@@ -229,5 +260,6 @@ def generate_launch_description():
         lidar_node,
         imu_node,
         ekf_node,
+        camera_node,
         joystick_launch,
     ])

@@ -148,6 +148,7 @@ ros2 launch bungy_monitoring remote_monitor.launch.py robot_ip:=$ROBOT_IP
 - **INA219**: Current/power monitoring
 - **WS2812**: RGB LED strips
 - **Xbox One Controller**: Wireless teleoperation
+- **Raspberry Pi AI Camera** (Sony IMX500): image + object detection on the sensor itself
 
 ## Control Flow
 
@@ -173,6 +174,26 @@ Priorities (higher wins): joystick 100, test scripts 50, navigation 10. An input
 
 The relay sends zero velocity as soon as its input goes quiet. Publish velocity commands to one of the
 three input topics, never to `/cmd_vel` directly (the mux owns it).
+
+## AI Camera
+
+The Raspberry Pi AI Camera runs its neural network on the IMX500 sensor, so the Pi only encodes the
+image. `camera_node` (started by `robot.launch.py`, `camera:=false` to skip it) owns the camera and
+publishes, under `/bungy/camera`:
+
+- `image/compressed`: JPEG, 640x480 at 10 fps (Foxglove Image panel)
+- `detections`: `vision_msgs/Detection2DArray`, boxes in image pixels, `class_id` = COCO label
+- `annotations`: `foxglove_msgs/ImageAnnotations`; select it in the Image panel to draw the boxes
+
+`camera_model:=<rpk>` picks the network (detection networks with on-sensor post-processing, `*_pp.rpk`;
+an empty value gives the image only), `camera_rotation:=90` rotates image and boxes for the mounting.
+
+Setup on the Pi (Ubuntu 26.04): `sudo apt install --no-install-recommends python3-picamera2 python3-opencv
+libcamera-ipa rpicam-apps ros-lyrical-vision-msgs ros-lyrical-foxglove-msgs` (picamera2's IMX500 module
+imports OpenCV). The sensor firmware and networks are only
+packaged by Raspberry Pi: download `imx500-firmware` and `imx500-models` from
+`http://archive.raspberrypi.com/debian/pool/main/i/` and install them with `sudo dpkg -i`.
+The ROS `camera_ros` package does not work: its bundled libcamera has no IMX500 support.
 
 ## Mapping
 

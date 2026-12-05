@@ -35,6 +35,7 @@ setup(
             'bumper_node = bungy_bringup.bumper_node:main',
             'safety_filter = bungy_bringup.safety_filter:main',
             'explorer = bungy_bringup.explorer:main',
+            'camera_node = bungy_bringup.camera_node:main',
         ],
     },
 )
