@@ -1,0 +1,19 @@
+[Unit]
+Description=foxglove_bridge for Lichtblick/Foxglove (localhost only, reach it through an SSH tunnel)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=david
+Group=david
+EnvironmentFile=/etc/default/bungy
+# 127.0.0.1 only: clients can publish through the bridge (goals, cmd_vel), so it is not open to the LAN.
+# From the Mac: ssh -N -L 8765:localhost:8765 robodev, then ws://localhost:8765
+ExecStart=/bin/bash ${BUNGY_REPO}/tools/vm_run.sh ros2 run foxglove_bridge foxglove_bridge --ros-args -p address:=127.0.0.1 -p port:=8765
+KillSignal=SIGINT
+TimeoutStopSec=15
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

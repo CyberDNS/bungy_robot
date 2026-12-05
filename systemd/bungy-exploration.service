@@ -1,0 +1,15 @@
+[Unit]
+Description=bungy autonomous exploration on the VM (slam_toolbox + Nav2 + explorer): THE ROBOT STARTS DRIVING
+After=network-online.target
+Conflicts=bungy-mapping.service bungy-navigation.service
+
+# Start by hand only (sudo systemctl start bungy-exploration), never enable it.
+[Service]
+User=david
+Group=david
+EnvironmentFile=/etc/default/bungy
+KillSignal=SIGINT
+TimeoutStopSec=30
+# no automatic restart: a restarted Nav2/explorer could start driving again unattended
+Restart=no
+ExecStart=/bin/bash ${BUNGY_REPO}/tools/vm_run.sh ros2 launch bungy_bringup exploration.launch.py robot:=false

@@ -2,10 +2,13 @@
 
   ros2 launch bungy_bringup navigation.launch.py [map:=/home/david/maps/room1.yaml]
   ros2 launch bungy_bringup navigation.launch.py slam:=true   # no saved map: slam_toolbox builds it
+  ros2 launch bungy_bringup navigation.launch.py slam:=true robot:=false   # on the VM, robot.launch.py runs on the Pi
 
-Everything runs on the Pi. AMCL needs the initial pose: use "2D Pose Estimate" in rviz (bungy_nav.rviz),
-then "2D Goal Pose". Nav2's final command (collision_monitor) goes to /cmd_vel_nav_safe, the navigation
-input of twist_mux: B pauses it, the stick overrides it, Menu resumes it.
+With robot:=false only the navigation side starts (map server/AMCL or slam_toolbox, Nav2, nav2_startup):
+the VM runs it, the Pi runs robot.launch.py (drivers, EKF, twist_mux, safety filter).
+AMCL needs the initial pose: use "2D Pose Estimate" in rviz (bungy_nav.rviz), then "2D Goal Pose".
+Nav2's final command (collision_monitor) goes to /cmd_vel_nav_safe, the navigation input of twist_mux:
+B pauses it, the stick overrides it, Menu resumes it.
 With slam:=true, slam_toolbox (mapping.launch.py) replaces map_server and AMCL: no initial pose is
 needed, the map grows while driving (exploration.launch.py uses this).
 Do not run it together with mapping.launch.py (both publish the bungy/map -> bungy/odom transform).
@@ -29,6 +32,8 @@ def generate_launch_description():
     args = [
         DeclareLaunchArgument("map", default_value=os.path.expanduser("~/maps/room1.yaml"),
                               description="Map yaml (from tools/save_map.sh)"),
+        DeclareLaunchArgument("robot", default_value="true",
+                              description="Also start the robot bringup (robot.launch.py); false on the VM"),
         DeclareLaunchArgument("slam", default_value="false",
                               description="Build the map with slam_toolbox instead of map_server + AMCL"),
         DeclareLaunchArgument("params_file",
@@ -37,6 +42,7 @@ def generate_launch_description():
 
     robot = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(PathJoinSubstitution([bringup, "launch", "robot.launch.py"])),
+        condition=IfCondition(LaunchConfiguration("robot")),
     )
 
     def nav2(package, executable, name, remappings=None, extra=None):

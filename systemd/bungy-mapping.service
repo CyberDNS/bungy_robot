@@ -1,0 +1,14 @@
+[Unit]
+Description=bungy slam_toolbox on the VM (drive with the joystick to build a map; robot.launch.py runs on the Pi)
+After=network-online.target
+Conflicts=bungy-navigation.service bungy-exploration.service
+
+[Service]
+User=david
+Group=david
+EnvironmentFile=/etc/default/bungy
+KillSignal=SIGINT
+TimeoutStopSec=30
+# no automatic restart: a restarted Nav2/explorer could start driving again unattended
+Restart=no
+ExecStart=/bin/bash ${BUNGY_REPO}/tools/vm_run.sh ros2 launch bungy_bringup mapping.launch.py robot:=false
